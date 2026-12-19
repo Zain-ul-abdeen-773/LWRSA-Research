@@ -1,0 +1,14 @@
+Kaggle run (notebook v3, profile standard, T4) — Stage F output as pasted by user (partial; loading bars omitted)
+▶ E_gen GPTQ-W3|s17  [20:00:12]
+  generated test_GPTQ-W3_s17: 765562 tokens in 16.5 min (835 tok/s, engine=vllm)
+  ==> GPTQ-W3|s17: GSM8K 52.7%  MATH-500 39.0%  avg 45.8  | 1.449 GB  PPL 70.232  devKL 0.0527  | notebook time so far 3.85 h
+✔ E_gen GPTQ-W3|s17: 18.9 min
+▶ E_gen LWRSA-W3@B*|s17  [20:19:06]
+  built gptq_mix8042f987_s17 in 2.3 min  {'hessian_s': 95.2, 'quant_s': 43.2, 'cuda_graphs': True}
+  [MISSING in paste: "generated test_LWRSA-W3_B__s17 ..." and "==> LWRSA-W3@B*|s17 ..." lines]
+  generated test_GPTQ-W3_s73: 780433 tokens in 16.5 min (845 tok/s, engine=vllm)
+  ==> GPTQ-W3|s73: GSM8K 54.0%  MATH-500 40.0%  avg 47.0  | 1.449 GB  PPL 79.613  devKL 0.0532  | notebook time so far 4.49 h
+✔ E_gen GPTQ-W3|s73: 19.1 min
+▶ E_gen LWRSA-W3@B*|s73  [20:57:51]
+  built gptq_mix6cc670b9_s73 in 2.3 min  {'hessian_s': 95.3, 'quant_s': 43.3, 'cuda_graphs': True}
+  (still running at time of paste)

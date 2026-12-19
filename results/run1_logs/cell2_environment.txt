@@ -1,0 +1,9 @@
+Kaggle run (notebook v3) — cell 2 (imports / Drive / environment) output as pasted by user
+Drive mounted: False | base: /kaggle/working/LWRSA_CCP
+{"gpu": "Tesla T4", "gpu_mem_gb": 15.64, "torch": "2.11.0+cu130", "transformers": "5.20.2", "cuda": "13.0",
+ "python": "3.13.16", "profile": "standard",
+ "settings": {"n_gsm": 300, "n_math": 100, "max_tokens_gsm": 2048, "max_tokens_math": 4096, "trace_tokens": 2048,
+              "pool": 128, "n_dev": 16, "calib_n": 128, "calib_len": 512, "prof_n": 24, "prof_len": 768, "dev_len": 1024,
+              "ppl_chunks": null, "sweep_ppl_chunks": 20, "seeds": [42, 17, 73], "replicate_configs": 2},
+ "started": "2026-12-15 16:28:24", "sessions": ["2026-12-15 16:28:24"]}
+Results folder: /kaggle/working/LWRSA_CCP/results_standard

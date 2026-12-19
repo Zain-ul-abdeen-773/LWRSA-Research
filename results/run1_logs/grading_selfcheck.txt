@@ -1,0 +1,7 @@
+Kaggle run (notebook v3) — grader self-check output as pasted by user
+  grader check OK : gsm8k '1,000' vs '1000' -> True
+  grader check OK : gsm8k '\\$18.00' vs '18' -> True
+  grader check OK : math500 '\\frac{1}{2}' vs '\\dfrac{1}{2}' -> True
+  grader check OK : math500 '3\\sqrt{2}' vs '3\\sqrt2' -> True
+  grader check OK : math500 None vs '5' -> False
+  grader check OK : gsm8k '7' vs '8' -> False

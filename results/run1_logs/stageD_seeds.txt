@@ -1,0 +1,46 @@
+Kaggle run (notebook v3, profile standard, T4) — Stage D output as pasted by user (loading bars omitted)
+Proxy blocks are printed in seed order 42 (cached), 17, 73.
+▶ D_seed_robustness  [19:30:28]
+— seed 17 —
+  built gptq_w3g128_s17 in 2.3 min  {'hessian_s': 95.6, 'quant_s': 42.9, 'cuda_graphs': True}
+  built gptq_w4g128_s17 in 2.3 min  {'hessian_s': 95.5, 'quant_s': 42.9, 'cuda_graphs': True}
+— seed 73 —
+  built gptq_w3g128_s73 in 2.3 min  {'hessian_s': 94.9, 'quant_s': 42.9, 'cuda_graphs': True}
+  built gptq_w4g128_s73 in 2.3 min  {'hessian_s': 95.3, 'quant_s': 42.9, 'cuda_graphs': True}
+[seed 42]
+  GPTQ-W4                            bpw 4.156  1.614 GB  devKL 0.0098±0.0005  agree 97.0%  PPL 42.762
+  GPTQ-W3                            bpw 3.148  1.449 GB  devKL 0.0541±0.0028  agree 93.1%  PPL 64.408
+  LWRSA[iso{4}-N/4]@3.297            bpw 3.292  1.473 GB  devKL 0.0442±0.0025  agree 93.9%  PPL 58.532
+  FirstLast@3.297                    bpw 3.292  1.473 GB  devKL 0.0488±0.0026  agree 93.5%  PPL 61.589
+  Random#0@3.297                     bpw 3.292  1.473 GB  devKL 0.0468±0.0025  agree 93.6%  PPL 61.184
+  Random#1@3.297                     bpw 3.292  1.473 GB  devKL 0.0483±0.0026  agree 93.5%  PPL 58.371
+  Random#2@3.297                     bpw 3.292  1.473 GB  devKL 0.0458±0.0024  agree 93.8%  PPL 64.669
+  Random#3@3.297                     bpw 3.292  1.473 GB  devKL 0.0465±0.0025  agree 93.7%  PPL 57.750
+  Random#4@3.297                     bpw 3.292  1.473 GB  devKL 0.0473±0.0024  agree 93.6%  PPL 59.997
+[seed 17]
+  GPTQ-W4                            bpw 4.156  1.614 GB  devKL 0.0099±0.0005  agree 97.0%
+  GPTQ-W3                            bpw 3.148  1.449 GB  devKL 0.0527±0.0027  agree 93.3%
+  LWRSA[iso{4}-N/4]@3.297            bpw 3.292  1.473 GB  devKL 0.0429±0.0023  agree 94.0%
+  FirstLast@3.297                    bpw 3.292  1.473 GB  devKL 0.0478±0.0024  agree 93.6%
+  Random#0@3.297                     bpw 3.292  1.473 GB  devKL 0.0456±0.0022  agree 93.7%
+  Random#1@3.297                     bpw 3.292  1.473 GB  devKL 0.0493±0.0024  agree 93.6%
+  Random#2@3.297                     bpw 3.292  1.473 GB  devKL 0.0453±0.0024  agree 93.7%
+  Random#3@3.297                     bpw 3.292  1.473 GB  devKL 0.0457±0.0023  agree 93.8%
+  Random#4@3.297                     bpw 3.292  1.473 GB  devKL 0.0459±0.0024  agree 93.8%
+[seed 73]
+  GPTQ-W4                            bpw 4.156  1.614 GB  devKL 0.0096±0.0005  agree 97.3%
+  GPTQ-W3                            bpw 3.148  1.449 GB  devKL 0.0532±0.0027  agree 93.3%
+  LWRSA[iso{4}-N/4]@3.297            bpw 3.292  1.473 GB  devKL 0.0431±0.0023  agree 94.0%
+  FirstLast@3.297                    bpw 3.292  1.473 GB  devKL 0.0473±0.0024  agree 93.8%
+  Random#0@3.297                     bpw 3.292  1.473 GB  devKL 0.0464±0.0023  agree 93.6%
+  Random#1@3.297                     bpw 3.292  1.473 GB  devKL 0.0477±0.0024  agree 93.6%
+  Random#2@3.297                     bpw 3.292  1.473 GB  devKL 0.0461±0.0023  agree 93.7%
+  Random#3@3.297                     bpw 3.292  1.473 GB  devKL 0.0470±0.0023  agree 93.6%
+  Random#4@3.297                     bpw 3.292  1.473 GB  devKL 0.0461±0.0022  agree 93.7%
+
+Ranking stability across calibration seeds:
+  seeds 42 vs 17: Spearman(iso3) 0.979 | Spearman(loo3→4) 0.758 | Jaccard(selected) 0.60
+  seeds 42 vs 73: Spearman(iso3) 0.986 | Spearman(loo3→4) 0.795 | Jaccard(selected) 0.60
+  seeds 17 vs 73: Spearman(iso3) 0.986 | Spearman(loo3→4) 0.808 | Jaccard(selected) 0.60
+  selected blocks: {42: [14, 15, 19, 27], 17: [14, 16, 19, 27], 73: [15, 16, 19, 27]}
+✔ D_seed_robustness: 29.7 min

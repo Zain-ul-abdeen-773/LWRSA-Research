@@ -1,0 +1,2 @@
+Kaggle run (notebook v3) — cell 5 (quantization library) output as pasted by user
+params: linear 1.310B + other 0.467B | FP16 3.55 GB, W4g128 1.61 GB, W3g128 1.45 GB

@@ -1,0 +1,13 @@
+Kaggle run (notebook v3) — cell 3 (download model and data) key output as pasted by user (progress bars omitted)
+▶ download_model_data  [16:28:24]
+Model download 3.56 GB. MATH-train subject train splits: algebra 1744, counting_and_probability 771, geometry 870,
+intermediate_algebra 1295, number_theory 869, prealgebra 1205, precalculus 746 (=7500).
+WikiText-2 raw v1: test 4358 / train 36718 / validation 3760 rows.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (299078 > 16384) ... (harmless: text is tokenized as one stream, then cut into 2048-token chunks)
+✔ download_model_data: 0.8 min
+model revision ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562 | layers 28 | tie_word_embeddings False
+GSM8K train/test 7473/1319 | MATH-500 500 | MATH-train 7500 (removed 0 overlapping with MATH-500)
+TEST: 300 GSM8K + 100 MATH-500 | trace prompts 288 | WikiText-2 test tokens 299078
+Example prompt:
+<｜begin▁of▁sentence｜><｜User｜>Josh decides to try flipping a house.  He buys a house for $80,000 and then puts in $50,000 in repairs.  This increased the value of the house by 150%.  How much profit did he make?
+Please reason step by step, and put your final answer within \boxed{}.<｜Assistant｜><think>

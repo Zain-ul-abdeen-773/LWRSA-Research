@@ -1,0 +1,33 @@
+Kaggle run (notebook v3, profile standard, T4) — Stage E1 output as pasted by user (loading bars omitted)
+▶ E_gen FP16|s42  [17:17:24]
+  generated test_FP16_s42: 672771 tokens in 13.7 min (917 tok/s, engine=vllm)
+  ==> FP16|s42: GSM8K 69.7%  MATH-500 61.0%  avg 65.3  | 3.554 GB  PPL 40.410  devKL 0.0000  | notebook time so far 1.08 h
+✔ E_gen FP16|s42: 15.8 min
+▶ E_gen GPTQ-W3|s42  [17:33:15]
+  generated test_GPTQ-W3_s42: 815987 tokens in 18.0 min (823 tok/s, engine=vllm)
+  ==> GPTQ-W3|s42: GSM8K 39.3%  MATH-500 42.0%  avg 40.7  | 1.449 GB  PPL 70.664  devKL 0.0541  | notebook time so far 1.43 h
+✔ E_gen GPTQ-W3|s42: 20.6 min
+▶ E_gen LWRSA-W3@B*|s42  [17:53:52]
+  built gptq_mix05ab7d52_s42 in 2.3 min  {'hessian_s': 95.1, 'quant_s': 43.2, 'cuda_graphs': True}
+  generated test_LWRSA-W3_B__s42: 804118 tokens in 17.1 min (830 tok/s, engine=vllm)
+  ==> LWRSA-W3@B*|s42: GSM8K 44.3%  MATH-500 41.0%  avg 42.7  | 1.473 GB  PPL 64.657  devKL 0.0435  | notebook time so far 1.79 h
+✔ E_gen LWRSA-W3@B*|s42: 22.0 min
+▶ E_gen GPTQ-W3-g64|s42  [18:15:50]
+  generated test_GPTQ-W3-g64_s42: 738319 tokens in 15.1 min (872 tok/s, engine=vllm)
+  ==> GPTQ-W3-g64|s42: GSM8K 56.7%  MATH-500 53.0%  avg 54.8  | 1.474 GB  PPL 62.892  devKL 0.0415  | notebook time so far 2.09 h
+✔ E_gen GPTQ-W3-g64|s42: 17.6 min
+▶ E_gen Random-W3@B*|s42  [18:33:28]
+  built gptq_mixc8a294d0_s42 in 2.3 min  {'hessian_s': 95.3, 'quant_s': 43.2, 'cuda_graphs': True}
+  generated test_Random-W3_B__s42: 764262 tokens in 15.9 min (858 tok/s, engine=vllm)
+  ==> Random-W3@B*|s42: GSM8K 54.3%  MATH-500 48.0%  avg 51.2  | 1.473 GB  PPL 62.612  devKL 0.0456  | notebook time so far 2.43 h
+✔ E_gen Random-W3@B*|s42: 20.6 min
+▶ E_gen GPTQ-W4|s42  [18:54:07]
+  generated test_GPTQ-W4_s42: 678201 tokens in 13.5 min (908 tok/s, engine=vllm)
+  ==> GPTQ-W4|s42: GSM8K 65.7%  MATH-500 60.0%  avg 62.8  | 1.614 GB  PPL 45.004  devKL 0.0098  | notebook time so far 2.70 h
+✔ E_gen GPTQ-W4|s42: 16.0 min
+▶ E_gen FirstLast-W3@B*|s42  [19:10:09]
+  built gptq_mixb215806f_s42 in 2.3 min  {'hessian_s': 95.4, 'quant_s': 43.2, 'cuda_graphs': True}
+  generated test_FirstLast-W3_B__s42: 741663 tokens in 15.5 min (853 tok/s, engine=vllm)
+  ==> FirstLast-W3@B*|s42: GSM8K 57.3%  MATH-500 49.0%  avg 53.2  | 1.473 GB  PPL 68.659  devKL 0.0472  | notebook time so far 3.04 h
+✔ E_gen FirstLast-W3@B*|s42: 20.3 min
+(test: 300 GSM8K + 100 MATH-500; greedy; caps GSM 2048 / MATH 4096 tokens; PPL = full WikiText-2 test)

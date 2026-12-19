@@ -1,0 +1,26 @@
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+paper/main.pdf
+
+# Generated figure previews (figs_v8.py)
+paper/*.png
+paper/accuracy.pdf
+
+# Python
+__pycache__/
+*.pyc
+
+# Slides: dependencies and renders
+slides/node_modules/
+slides/out/
+slides/dist/
+slides/public/v2/prev/
+.DS_Store
+.env

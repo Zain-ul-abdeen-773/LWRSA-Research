@@ -1,0 +1,7 @@
+Kaggle run (notebook v3) — cell 4 (generation engine + FP16 traces) output as pasted by user
+▶ fp16_reasoning_traces  [16:29:13]
+vLLM smoke test OK: {'vllm_version': '0.35.0', 'seconds': 1.7171611785888672, 'gen_tokens': 96, 'tok_per_s': 55.906225459214674, 'n': 2}
+sample: Okay, so I need to figure out what 2 plus 3 is. Hmm, let me think about this. I remember learning addition in school, but I want to make sure I understand it properly. So, addition is basically combin
+  generated fp16_traces: 444531 tokens in 9.8 min (1143 tok/s, engine=vllm)
+FP16 traces: 288 | response tokens mean 1544, median 1701 | hit cap 43.8%
+✔ fp16_reasoning_traces: 9.8 min

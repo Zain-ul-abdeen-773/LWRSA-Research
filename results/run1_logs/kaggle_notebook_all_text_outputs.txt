@@ -1,0 +1,360 @@
+Text outputs extracted from the returned Kaggle notebook (268c2889-notebook66ba7c79b0_1.ipynb); progress bars omitted
+
+====================================================================================================
+CELL 1 (exec 4): #@title 0 · Settings — the only cell you may want to edit
+Profile: standard {'n_gsm': 300, 'n_math': 100, 'max_tokens_gsm': 2048, 'max_tokens_math': 4096, 'trace_tokens': 2048, 'pool': 128, 'n_dev': 16, 'calib_n': 128, 'calib_len': 512, 'prof_n': 24, 'prof_len': 768, 'dev_len': 1024, 'ppl_chunks': None, 'sweep_ppl_chunks': 20, 'seeds': [42, 17, 73], 'replicate_configs': 2}
+
+====================================================================================================
+CELL 2 (exec 5): #@title 1 · Install: grader in this kernel, vLLM in an isolated virtual env (≈3–6 min)
+Platform: Kaggle
+name, memory.total [MiB], driver_version
+Tesla T4, 15360 MiB, 580.178.04
+Tesla T4, 15360 MiB, 580.178.04
+
+Installing vllm into /tmp/lwrsa/vllm_env ...
+0.35.0 2.14.0+cu130 True
+Error in sitecustomize; set PYTHONVERBOSE for traceback:
+ModuleNotFoundError: No module named 'wrapt'
+
+vLLM installed: True  (0.1 min)
+worker written: /tmp/lwrsa/gen_worker.py
+
+====================================================================================================
+CELL 3 (exec 6): #@title 2 · Imports, Google Drive, folders, environment record
+Drive mounted: False | base: /kaggle/working/LWRSA_CCP
+{
+ "gpu": "Tesla T4",
+ "gpu_mem_gb": 15.64,
+ "torch": "2.11.0+cu130",
+ "transformers": "5.20.2",
+ "cuda": "13.0",
+ "python": "3.13.16",
+ "profile": "standard",
+ "settings": {
+  "n_gsm": 300,
+  "n_math": 100,
+  "max_tokens_gsm": 2048,
+  "max_tokens_math": 4096,
+  "trace_tokens": 2048,
+  "pool": 128,
+  "n_dev": 16,
+  "calib_n": 128,
+  "calib_len": 512,
+  "prof_n": 24,
+  "prof_len": 768,
+  "dev_len": 1024,
+  "ppl_chunks": null,
+  "sweep_ppl_chunks": 20,
+  "seeds": [
+   42,
+   17,
+   73
+  ],
+  "replicate_configs": 2
+ },
+ "started": "2026-12-15 16:28:24",
+ "sessions": [
+  "2026-12-15 16:28:24"
+ ]
+}
+Results folder: /kaggle/working/LWRSA_CCP/results_standard
+
+====================================================================================================
+CELL 4 (exec 7): #@title 3 · Download model and datasets; build prompts and leakage-free splits
+
+▶ download_model_data  [16:28:24]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (299078 > 16384). Running this sequence through the model will result in indexing errors
+✔ download_model_data: 0.8 min
+model revision ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562 | layers 28 | tie_word_embeddings False
+GSM8K train/test 7473/1319 | MATH-500 500 | MATH-train 7500 (removed 0 overlapping with MATH-500)
+TEST: 300 GSM8K + 100 MATH-500 | trace prompts 288 | WikiText-2 test tokens 299078
+Example prompt:
+<｜begin▁of▁sentence｜><｜User｜>Josh decides to try flipping a house.  He buys a house for $80,000 and then puts in $50,000 in repairs.  This increased the value of the house by 150%.  How much profit did he make?
+Please reason step by step, and put your final answer within \boxed{}.<｜Assistant｜><think>
+
+
+====================================================================================================
+CELL 5 (exec 8): #@title 4 · Generation engine (vLLM subprocess, HF fallback) and FP16 reasoning traces
+
+▶ fp16_reasoning_traces  [16:29:13]
+vLLM smoke test OK: {'vllm_version': '0.35.0', 'seconds': 1.7171611785888672, 'gen_tokens': 96, 'tok_per_s': 55.906225459214674, 'n': 2}
+sample: Okay, so I need to figure out what 2 plus 3 is. Hmm, let me think about this. I remember learning addition in school, but I want to make sure I understand it properly. So, addition is basically combin
+  generated fp16_traces: 444531 tokens in 9.8 min (1143 tok/s, engine=vllm)
+FP16 traces: 288 | response tokens mean 1544, median 1701 | hit cap 43.8%
+✔ fp16_reasoning_traces: 9.8 min
+
+====================================================================================================
+CELL 6 (exec 9): #@title 5 · Quantization library: RTN, GPTQ, AWQ (from scratch, per-block bit-widths) + memory accounting
+params: linear 1.310B + other 0.467B | FP16 3.55 GB, W4g128 1.61 GB, W3g128 1.45 GB
+
+====================================================================================================
+CELL 7 (exec 10): #@title 6 · Calibration data, evaluation sets, teacher-forced KL, WikiText-2 perplexity
+
+====================================================================================================
+CELL 9 (exec 11): #@title Stage A · Uniform baselines on the dev proxy (seed 42): RTN W8/W4/W3, GPTQ W4/W3, equal-memory GPTQ-W3-g64
+
+▶ A_uniform_baselines  [16:39:01]
+  FP16                               bpw 16.000  3.554 GB  devKL 0.0000±0.0000  agree 100.0%  PPL 38.977
+  built rtn_w8g128 in 0.0 min  
+  RTN-W8                             bpw 8.188  2.275 GB  devKL 0.0001±0.0000  agree 99.7%  PPL 38.769
+  built rtn_w4g128 in 0.0 min  
+  RTN-W4                             bpw 4.156  1.614 GB  devKL 0.0248±0.0011  agree 95.3%  PPL 42.665
+  built rtn_w3g128 in 0.0 min  
+  RTN-W3                             bpw 3.148  1.449 GB  devKL 0.1351±0.0054  agree 88.7%  PPL 77.746
+  built gptq_w4g128_s42 in 2.3 min  {'hessian_s': 94.8, 'quant_s': 43.6, 'cuda_graphs': True}
+  GPTQ-W4                            bpw 4.156  1.614 GB  devKL 0.0098±0.0005  agree 97.0%  PPL 42.762
+  built gptq_w3g128_s42 in 2.3 min  {'hessian_s': 94.5, 'quant_s': 42.8, 'cuda_graphs': True}
+  GPTQ-W3                            bpw 3.148  1.449 GB  devKL 0.0541±0.0028  agree 93.1%  PPL 64.408
+  built gptq_w3g64_s42 in 2.3 min  {'hessian_s': 94.9, 'quant_s': 43.4, 'cuda_graphs': True}
+  GPTQ-W3-g64                        bpw 3.297  1.474 GB  devKL 0.0415±0.0022  agree 94.1%  PPL 57.682
+✔ A_uniform_baselines: 10.4 min
+
+====================================================================================================
+CELL 11 (exec 12): #@title Stage B · Layer-wise sensitivity profiling (the "S" in LWRSA), seed 42
+
+▶ B_sensitivity_profiling_s42  [16:49:23]
+
+Per-block sensitivity (seed 42; KL in nats/token on 24 calibration traces)
+blk      iso3   r      iso4    loo3→4   r   wikiKL3   r  outlier   act_var  localErr
+  0   0.00079  27   0.00016   0.00042  27   0.06505   1     18.0     0.001   0.00050
+  1   0.00025  28   0.00006   0.00065  25   0.01697  24     80.3     0.697   0.00034
+  2   0.00112  25   0.00025  -0.00004  28   0.05192   3    152.4     6.068   0.00066
+  3   0.00085  26   0.00020   0.00060  26   0.05988   2     24.6    99.317   0.00106
+  4   0.00132  22   0.00026   0.00103  22   0.05017   4     12.9   100.009   0.00310
+  5   0.00117  24   0.00026   0.00079  24   0.04979   5     18.9   103.091   0.00214
+  6   0.00159  18   0.00033   0.00174  12   0.04431   7     11.7   103.180   0.01026
+  7   0.00206  16   0.00042   0.00201   8   0.04332   8      9.6   104.324   0.01284
+  8   0.00218  12   0.00042   0.00122  19   0.03822   9      9.5   105.380   0.01309
+  9   0.00214  13   0.00044   0.00164  14   0.02848  12      8.6   106.421   0.01481
+ 10   0.00236  10   0.00048   0.00195   9   0.02657  15      7.4   107.277   0.01495
+ 11   0.00238   9   0.00048   0.00284   3   0.02488  16      8.7   108.252   0.01259
+ 12   0.00222  11   0.00047   0.00168  13   0.02194  20      8.0   109.239   0.01469
+ 13   0.00211  15   0.00042   0.00189  10   0.01581  25      7.1   110.167   0.01547
+ 14   0.00265   5   0.00052   0.00265   4   0.01844  22      8.6   111.341   0.01692
+ 15   0.00285   3   0.00056   0.00204   7   0.01481  27      9.5   111.940   0.01554
+ 16   0.00289   2   0.00060   0.00287   2   0.01388  28      8.5   112.895   0.01558
+ 17   0.00239   8   0.00051   0.00254   6   0.01551  26      9.0   114.080   0.01452
+ 18   0.00242   7   0.00050   0.00140  16   0.01778  23     12.5   115.965   0.01485
+ 19   0.00270   4   0.00059   0.00262   5   0.02377  17      8.8   119.096   0.01477
+ 20   0.00243   6   0.00050   0.00180  11   0.01923  21     10.7   123.754   0.01489
+ 21   0.00214  14   0.00046   0.00158  15   0.02359  18     13.0   128.402   0.01178
+ 22   0.00171  17   0.00036   0.00120  20   0.02680  14     17.3   140.545   0.01138
+ 23   0.00147  20   0.00031   0.00133  18   0.02921  11     20.7   153.016   0.01101
+ 24   0.00134  21   0.00028   0.00091  23   0.02229  19     25.3   166.653   0.01176
+ 25   0.00128  23   0.00028   0.00135  17   0.02829  13     30.3   196.276   0.01235
+ 26   0.00148  19   0.00030   0.00105  21   0.03030  10     38.3   210.544   0.00928
+ 27   0.00322   1   0.00073   0.00298   1   0.04873   6     67.4   214.069   0.00276
+✔ B_sensitivity_profiling_s42: 17.0 min
+
+====================================================================================================
+CELL 13 (exec 13): #@title Stage C · Allocation (exact knapsack DP), budget sweep, ablations, and tuning on the dev split
+
+▶ C_allocation_sweep_tuning  [17:06:21]
+
+— budget 3.2969 bits/weight (1.474 GB) —
+  LWRSA[iso{4}]@3.297                bpw 3.292  1.473 GB  devKL 0.0443±0.0024  agree 94.0%  PPL 60.950
+  LWRSA[iso{4,8}]@3.297              bpw 3.292  1.473 GB  devKL 0.0443±0.0024  agree 94.0%  PPL 60.950
+  LWRSA[loo{4}]@3.297                bpw 3.292  1.473 GB  devKL 0.0447±0.0024  agree 94.0%  PPL 60.169
+  LWRSA[loo{4,8}]@3.297              bpw 3.292  1.473 GB  devKL 0.0447±0.0024  agree 94.0%  PPL 60.169
+  LWRSA[iso{4}-N/4]@3.297            bpw 3.292  1.473 GB  devKL 0.0442±0.0025  agree 93.9%  PPL 58.532
+  LWRSA[loo{4}-N/4]@3.297            bpw 3.292  1.473 GB  devKL 0.0447±0.0024  agree 94.0%  PPL 61.606
+  LWRSA-rank(iso3)@3.297             bpw 3.292  1.473 GB  devKL 0.0442±0.0024  agree 94.0%  PPL 60.063
+  FirstLast@3.297                    bpw 3.292  1.473 GB  devKL 0.0488±0.0026  agree 93.5%  PPL 61.589
+  WikiKL@3.297                       bpw 3.292  1.473 GB  devKL 0.0508±0.0028  agree 93.4%  PPL 62.077
+  ActOutlier@3.297                   bpw 3.292  1.473 GB  devKL 0.0489±0.0026  agree 93.6%  PPL 64.219
+  ActVar@3.297                       bpw 3.292  1.473 GB  devKL 0.0480±0.0025  agree 93.6%  PPL 59.207
+  LocalErr@3.297                     bpw 3.292  1.473 GB  devKL 0.0446±0.0024  agree 93.9%  PPL 62.617
+  Random#0@3.297                     bpw 3.292  1.473 GB  devKL 0.0468±0.0025  agree 93.6%  PPL 61.184
+  Random#1@3.297                     bpw 3.292  1.473 GB  devKL 0.0483±0.0026  agree 93.5%  PPL 58.371
+  Random#2@3.297                     bpw 3.292  1.473 GB  devKL 0.0458±0.0024  agree 93.8%  PPL 64.669
+  Random#3@3.297                     bpw 3.292  1.473 GB  devKL 0.0465±0.0025  agree 93.7%  PPL 57.750
+  Random#4@3.297                     bpw 3.292  1.473 GB  devKL 0.0473±0.0024  agree 93.6%  PPL 59.997
+
+— budget 3.5938 bits/weight (1.522 GB) —
+  LWRSA[iso{4}]@3.594                bpw 3.580  1.520 GB  devKL 0.0272±0.0016  agree 95.3%
+  LWRSA[iso{4,8}]@3.594              bpw 3.580  1.520 GB  devKL 0.0272±0.0016  agree 95.3%
+  LWRSA[loo{4}]@3.594                bpw 3.580  1.520 GB  devKL 0.0284±0.0018  agree 95.2%
+  LWRSA[loo{4,8}]@3.594              bpw 3.580  1.520 GB  devKL 0.0284±0.0018  agree 95.2%
+  LWRSA[iso{4}-N/4]@3.594            bpw 3.580  1.520 GB  devKL 0.0272±0.0016  agree 95.3%
+  LWRSA[loo{4}-N/4]@3.594            bpw 3.580  1.520 GB  devKL 0.0287±0.0016  agree 95.2%
+  LWRSA-rank(iso3)@3.594             bpw 3.580  1.520 GB  devKL 0.0272±0.0016  agree 95.3%
+  FirstLast@3.594                    bpw 3.580  1.520 GB  devKL 0.0414±0.0023  agree 94.0%
+  WikiKL@3.594                       bpw 3.580  1.520 GB  devKL 0.0384±0.0019  agree 94.3%
+  ActOutlier@3.594                   bpw 3.580  1.520 GB  devKL 0.0405±0.0022  agree 94.2%
+  ActVar@3.594                       bpw 3.580  1.520 GB  devKL 0.0329±0.0020  agree 94.7%
+  LocalErr@3.594                     bpw 3.580  1.520 GB  devKL 0.0283±0.0016  agree 95.0%
+  Random#0@3.594                     bpw 3.580  1.520 GB  devKL 0.0315±0.0022  agree 95.0%
+  Random#1@3.594                     bpw 3.580  1.520 GB  devKL 0.0341±0.0019  agree 94.4%
+  Random#2@3.594                     bpw 3.580  1.520 GB  devKL 0.0335±0.0020  agree 94.6%
+  Random#3@3.594                     bpw 3.580  1.520 GB  devKL 0.0346±0.0019  agree 94.8%
+  Random#4@3.594                     bpw 3.580  1.520 GB  devKL 0.0337±0.0018  agree 94.4%
+
+Tuning (dev split only; test sets untouched):
+  iso{4}-N/4   devKL@B*=0.0442  mean over budgets=0.0357  <-- selected
+  iso{4,8}     devKL@B*=0.0443  mean over budgets=0.0358  
+  iso{4}       devKL@B*=0.0443  mean over budgets=0.0358  
+  loo{4,8}     devKL@B*=0.0447  mean over budgets=0.0365  
+  loo{4}       devKL@B*=0.0447  mean over budgets=0.0365  
+  loo{4}-N/4   devKL@B*=0.0447  mean over budgets=0.0367  
+  LWRSA-P1(W4+8)                     bpw 4.732  1.709 GB  devKL 0.0076±0.0004  agree 97.4%  PPL 41.854
+
+Selected allocations (blocks promoted):
+  lwrsa      14:4b, 15:4b, 19:4b, 27:4b
+  random0    5:4b, 13:4b, 16:4b, 19:4b
+  firstlast  0:4b, 1:4b, 26:4b, 27:4b
+  p1         15:8b, 16:8b, 19:8b, 27:8b
+✔ C_allocation_sweep_tuning: 11.1 min
+
+====================================================================================================
+CELL 15 (exec 14): #@title 7 · Answer extraction and grading (GSM8K numeric; MATH-500 via Math-Verify + normalized match)
+  grader check OK : gsm8k '1,000' vs '1000' -> True
+  grader check OK : gsm8k '\\$18.00' vs '18' -> True
+  grader check OK : math500 '\\frac{1}{2}' vs '\\dfrac{1}{2}' -> True
+  grader check OK : math500 '3\\sqrt{2}' vs '3\\sqrt2' -> True
+  grader check OK : math500 None vs '5' -> False
+  grader check OK : gsm8k '7' vs '8' -> False
+
+====================================================================================================
+CELL 17 (exec 15): #@title Stage E1 · Test-set generation (GSM8K + MATH-500, greedy CoT): core comparison first
+
+▶ E_gen FP16|s42  [17:17:24]
+  generated test_FP16_s42: 672771 tokens in 13.7 min (917 tok/s, engine=vllm)
+  ==> FP16|s42: GSM8K 69.7%  MATH-500 61.0%  avg 65.3  | 3.554 GB  PPL 40.410  devKL 0.0000  | notebook time so far 1.08 h
+✔ E_gen FP16|s42: 15.8 min
+
+▶ E_gen GPTQ-W3|s42  [17:33:15]
+  generated test_GPTQ-W3_s42: 815987 tokens in 18.0 min (823 tok/s, engine=vllm)
+  ==> GPTQ-W3|s42: GSM8K 39.3%  MATH-500 42.0%  avg 40.7  | 1.449 GB  PPL 70.664  devKL 0.0541  | notebook time so far 1.43 h
+✔ E_gen GPTQ-W3|s42: 20.6 min
+
+▶ E_gen LWRSA-W3@B*|s42  [17:53:52]
+  built gptq_mix05ab7d52_s42 in 2.3 min  {'hessian_s': 95.1, 'quant_s': 43.2, 'cuda_graphs': True}
+  generated test_LWRSA-W3_B__s42: 804118 tokens in 17.1 min (830 tok/s, engine=vllm)
+  ==> LWRSA-W3@B*|s42: GSM8K 44.3%  MATH-500 41.0%  avg 42.7  | 1.473 GB  PPL 64.657  devKL 0.0435  | notebook time so far 1.79 h
+✔ E_gen LWRSA-W3@B*|s42: 22.0 min
+
+▶ E_gen GPTQ-W3-g64|s42  [18:15:50]
+  generated test_GPTQ-W3-g64_s42: 738319 tokens in 15.1 min (872 tok/s, engine=vllm)
+  ==> GPTQ-W3-g64|s42: GSM8K 56.7%  MATH-500 53.0%  avg 54.8  | 1.474 GB  PPL 62.892  devKL 0.0415  | notebook time so far 2.09 h
+✔ E_gen GPTQ-W3-g64|s42: 17.6 min
+
+▶ E_gen Random-W3@B*|s42  [18:33:28]
+  built gptq_mixc8a294d0_s42 in 2.3 min  {'hessian_s': 95.3, 'quant_s': 43.2, 'cuda_graphs': True}
+  generated test_Random-W3_B__s42: 764262 tokens in 15.9 min (858 tok/s, engine=vllm)
+  ==> Random-W3@B*|s42: GSM8K 54.3%  MATH-500 48.0%  avg 51.2  | 1.473 GB  PPL 62.612  devKL 0.0456  | notebook time so far 2.43 h
+✔ E_gen Random-W3@B*|s42: 20.6 min
+
+▶ E_gen GPTQ-W4|s42  [18:54:07]
+  generated test_GPTQ-W4_s42: 678201 tokens in 13.5 min (908 tok/s, engine=vllm)
+  ==> GPTQ-W4|s42: GSM8K 65.7%  MATH-500 60.0%  avg 62.8  | 1.614 GB  PPL 45.004  devKL 0.0098  | notebook time so far 2.70 h
+✔ E_gen GPTQ-W4|s42: 16.0 min
+
+▶ E_gen FirstLast-W3@B*|s42  [19:10:09]
+  built gptq_mixb215806f_s42 in 2.3 min  {'hessian_s': 95.4, 'quant_s': 43.2, 'cuda_graphs': True}
+  generated test_FirstLast-W3_B__s42: 741663 tokens in 15.5 min (853 tok/s, engine=vllm)
+  ==> FirstLast-W3@B*|s42: GSM8K 57.3%  MATH-500 49.0%  avg 53.2  | 1.473 GB  PPL 68.659  devKL 0.0472  | notebook time so far 3.04 h
+✔ E_gen FirstLast-W3@B*|s42: 20.3 min
+
+====================================================================================================
+CELL 19 (exec 16): #@title Stage D · Calibration-seed robustness (seeds 17 / 42 / 73): ranking stability + proxy metrics
+
+▶ D_seed_robustness  [19:30:28]
+
+— seed 17 —
+  built gptq_w3g128_s17 in 2.3 min  {'hessian_s': 95.6, 'quant_s': 42.9, 'cuda_graphs': True}
+  built gptq_w4g128_s17 in 2.3 min  {'hessian_s': 95.5, 'quant_s': 42.9, 'cuda_graphs': True}
+
+— seed 73 —
+  built gptq_w3g128_s73 in 2.3 min  {'hessian_s': 94.9, 'quant_s': 42.9, 'cuda_graphs': True}
+  built gptq_w4g128_s73 in 2.3 min  {'hessian_s': 95.3, 'quant_s': 42.9, 'cuda_graphs': True}
+  GPTQ-W4                            bpw 4.156  1.614 GB  devKL 0.0098±0.0005  agree 97.0%  PPL 42.762
+  GPTQ-W3                            bpw 3.148  1.449 GB  devKL 0.0541±0.0028  agree 93.1%  PPL 64.408
+  LWRSA[iso{4}-N/4]@3.297            bpw 3.292  1.473 GB  devKL 0.0442±0.0025  agree 93.9%  PPL 58.532
+  FirstLast@3.297                    bpw 3.292  1.473 GB  devKL 0.0488±0.0026  agree 93.5%  PPL 61.589
+  Random#0@3.297                     bpw 3.292  1.473 GB  devKL 0.0468±0.0025  agree 93.6%  PPL 61.184
+  Random#1@3.297                     bpw 3.292  1.473 GB  devKL 0.0483±0.0026  agree 93.5%  PPL 58.371
+  Random#2@3.297                     bpw 3.292  1.473 GB  devKL 0.0458±0.0024  agree 93.8%  PPL 64.669
+  Random#3@3.297                     bpw 3.292  1.473 GB  devKL 0.0465±0.0025  agree 93.7%  PPL 57.750
+  Random#4@3.297                     bpw 3.292  1.473 GB  devKL 0.0473±0.0024  agree 93.6%  PPL 59.997
+  GPTQ-W4                            bpw 4.156  1.614 GB  devKL 0.0099±0.0005  agree 97.0%
+  GPTQ-W3                            bpw 3.148  1.449 GB  devKL 0.0527±0.0027  agree 93.3%
+  LWRSA[iso{4}-N/4]@3.297            bpw 3.292  1.473 GB  devKL 0.0429±0.0023  agree 94.0%
+  FirstLast@3.297                    bpw 3.292  1.473 GB  devKL 0.0478±0.0024  agree 93.6%
+  Random#0@3.297                     bpw 3.292  1.473 GB  devKL 0.0456±0.0022  agree 93.7%
+  Random#1@3.297                     bpw 3.292  1.473 GB  devKL 0.0493±0.0024  agree 93.6%
+  Random#2@3.297                     bpw 3.292  1.473 GB  devKL 0.0453±0.0024  agree 93.7%
+  Random#3@3.297                     bpw 3.292  1.473 GB  devKL 0.0457±0.0023  agree 93.8%
+  Random#4@3.297                     bpw 3.292  1.473 GB  devKL 0.0459±0.0024  agree 93.8%
+  GPTQ-W4                            bpw 4.156  1.614 GB  devKL 0.0096±0.0005  agree 97.3%
+  GPTQ-W3                            bpw 3.148  1.449 GB  devKL 0.0532±0.0027  agree 93.3%
+  LWRSA[iso{4}-N/4]@3.297            bpw 3.292  1.473 GB  devKL 0.0431±0.0023  agree 94.0%
+  FirstLast@3.297                    bpw 3.292  1.473 GB  devKL 0.0473±0.0024  agree 93.8%
+  Random#0@3.297                     bpw 3.292  1.473 GB  devKL 0.0464±0.0023  agree 93.6%
+  Random#1@3.297                     bpw 3.292  1.473 GB  devKL 0.0477±0.0024  agree 93.6%
+  Random#2@3.297                     bpw 3.292  1.473 GB  devKL 0.0461±0.0023  agree 93.7%
+  Random#3@3.297                     bpw 3.292  1.473 GB  devKL 0.0470±0.0023  agree 93.6%
+  Random#4@3.297                     bpw 3.292  1.473 GB  devKL 0.0461±0.0022  agree 93.7%
+
+Ranking stability across calibration seeds:
+  seeds 42 vs 17: Spearman(iso3) 0.979 | Spearman(loo3→4) 0.758 | Jaccard(selected) 0.60
+  seeds 42 vs 73: Spearman(iso3) 0.986 | Spearman(loo3→4) 0.795 | Jaccard(selected) 0.60
+  seeds 17 vs 73: Spearman(iso3) 0.986 | Spearman(loo3→4) 0.808 | Jaccard(selected) 0.60
+  selected blocks: {42: [14, 15, 19, 27], 17: [14, 16, 19, 27], 73: [15, 16, 19, 27]}
+✔ D_seed_robustness: 29.7 min
+
+====================================================================================================
+CELL 21 (exec None): #@title Stage F · Seed replicates of the key comparison (calibration seeds 17 and 73)
+
+▶ E_gen GPTQ-W3|s17  [20:00:12]
+  generated test_GPTQ-W3_s17: 765562 tokens in 16.5 min (835 tok/s, engine=vllm)
+  ==> GPTQ-W3|s17: GSM8K 52.7%  MATH-500 39.0%  avg 45.8  | 1.449 GB  PPL 70.232  devKL 0.0527  | notebook time so far 3.85 h
+✔ E_gen GPTQ-W3|s17: 18.9 min
+
+▶ E_gen LWRSA-W3@B*|s17  [20:19:06]
+  built gptq_mix8042f987_s17 in 2.3 min  {'hessian_s': 95.2, 'quant_s': 43.2, 'cuda_graphs': True}
+  generated test_GPTQ-W3_s73: 780433 tokens in 16.5 min (845 tok/s, engine=vllm)
+  ==> GPTQ-W3|s73: GSM8K 54.0%  MATH-500 40.0%  avg 47.0  | 1.449 GB  PPL 79.613  devKL 0.0532  | notebook time so far 4.49 h
+✔ E_gen GPTQ-W3|s73: 19.1 min
+
+▶ E_gen LWRSA-W3@B*|s73  [20:57:51]
+  built gptq_mix6cc670b9_s73 in 2.3 min  {'hessian_s': 95.3, 'quant_s': 43.3, 'cuda_graphs': True}
+
+====================================================================================================
+CELL 23 (exec None): #@title Stage E2 · Remaining baselines (AWQ, RTN, pre-registered P1, LWRSA on AWQ) and extra ablations
+  built awq_w4g128_s42 in 0.9 min  
+  LWRSA-AWQ blocks: [15, 16, 19, 27]
+✔ C2_awq_profile: 10.5 min
+
+▶ E_gen AWQ-W3|s42  [21:29:25]
+  generated test_AWQ-W3_s42: 931175 tokens in 22.6 min (723 tok/s, engine=vllm)
+  ==> AWQ-W3|s42: GSM8K 17.3%  MATH-500 9.0%  avg 13.2  | 1.449 GB  PPL 79.222  devKL 0.0787  | notebook time so far 5.44 h
+✔ E_gen AWQ-W3|s42: 25.0 min
+
+▶ E_gen LWRSA-P1(W4+8)|s42  [21:54:25]
+  built gptq_mix8ab2864e_s42 in 2.3 min  {'hessian_s': 95.5, 'quant_s': 43.2, 'cuda_graphs': True}
+  generated test_LWRSA-P1_W4_8__s42: 657915 tokens in 13.4 min (911 tok/s, engine=vllm)
+  ==> LWRSA-P1(W4+8)|s42: GSM8K 72.0%  MATH-500 56.0%  avg 64.0  | 1.709 GB  PPL 45.424  devKL 0.0075  | notebook time so far 5.74 h
+✔ E_gen LWRSA-P1(W4+8)|s42: 18.3 min
+
+▶ E_gen RTN-W3|s42  [22:12:42]
+  generated test_RTN-W3_s42: 834467 tokens in 19.1 min (780 tok/s, engine=vllm)
+  ==> RTN-W3|s42: GSM8K 34.0%  MATH-500 22.0%  avg 28.0  | 1.449 GB  PPL 88.340  devKL 0.1351  | notebook time so far 6.11 h
+✔ E_gen RTN-W3|s42: 22.0 min
+
+▶ E_gen LWRSA-AWQ-W3@B*|s42  [22:34:41]
+  built awq_mix6cc670b9_s42 in 0.9 min  
+  generated test_LWRSA-AWQ-W3_B__s42: 823433 tokens in 18.3 min (806 tok/s, engine=vllm)
+  ==> LWRSA-AWQ-W3@B*|s42: GSM8K 41.3%  MATH-500 29.0%  avg 35.2  | 1.473 GB  PPL 73.674  devKL 0.0623  | notebook time so far 6.47 h
+✔ E_gen LWRSA-AWQ-W3@B*|s42: 21.8 min
+
+▶ E_gen AWQ-W4|s42  [22:56:31]
+
+====================================================================================================
+CELL 25 (exec None): #@title Stage G · Analysis: result tables, paired statistics, proxy validity, robustness
+
+====================================================================================================
+CELL 27 (exec None): #@title Stage H · Figures (saved as 200-dpi PNG in results/figs and shown inline)
+
+====================================================================================================
+CELL 29 (exec None): #@title Final · Machine-readable results dump (this output is what the report is written from)

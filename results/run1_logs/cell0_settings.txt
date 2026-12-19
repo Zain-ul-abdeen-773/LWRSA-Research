@@ -1,0 +1,2 @@
+Kaggle run (notebook v3) — cell 0 (settings) output as pasted by user
+Profile: standard {'n_gsm': 300, 'n_math': 100, 'max_tokens_gsm': 2048, 'max_tokens_math': 4096, 'trace_tokens': 2048, 'pool': 128, 'n_dev': 16, 'calib_n': 128, 'calib_len': 512, 'prof_n': 24, 'prof_len': 768, 'dev_len': 1024, 'ppl_chunks': None, 'sweep_ppl_chunks': 20, 'seeds': [42, 17, 73], 'replicate_configs': 2}

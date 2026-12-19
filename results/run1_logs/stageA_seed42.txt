@@ -1,0 +1,17 @@
+Kaggle run (notebook v3, profile standard, T4) — Stage A output as pasted by user
+A_uniform_baselines  [16:39:01]
+  FP16                               bpw 16.000  3.554 GB  devKL 0.0000±0.0000  agree 100.0%  PPL 38.977
+  built rtn_w8g128 in 0.0 min
+  RTN-W8                             bpw 8.188  2.275 GB  devKL 0.0001±0.0000  agree 99.7%  PPL 38.769
+  built rtn_w4g128 in 0.0 min
+  RTN-W4                             bpw 4.156  1.614 GB  devKL 0.0248±0.0011  agree 95.3%  PPL 42.665
+  built rtn_w3g128 in 0.0 min
+  RTN-W3                             bpw 3.148  1.449 GB  devKL 0.1351±0.0054  agree 88.7%  PPL 77.746
+  built gptq_w4g128_s42 in 2.3 min  {'hessian_s': 94.8, 'quant_s': 43.6, 'cuda_graphs': True}
+  GPTQ-W4                            bpw 4.156  1.614 GB  devKL 0.0098±0.0005  agree 97.0%  PPL 42.762
+  built gptq_w3g128_s42 in 2.3 min  {'hessian_s': 94.5, 'quant_s': 42.8, 'cuda_graphs': True}
+  GPTQ-W3                            bpw 3.148  1.449 GB  devKL 0.0541±0.0028  agree 93.1%  PPL 64.408
+  built gptq_w3g64_s42 in 2.3 min  {'hessian_s': 94.9, 'quant_s': 43.4, 'cuda_graphs': True}
+  GPTQ-W3-g64                        bpw 3.297  1.474 GB  devKL 0.0415±0.0022  agree 94.1%  PPL 57.682
+✔ A_uniform_baselines: 10.4 min
+(PPL here = 20-chunk WikiText-2 subset; full-test PPL is computed in Stage E)
