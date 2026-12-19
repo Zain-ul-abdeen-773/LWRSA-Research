@@ -1,7 +1,7 @@
 % pdfLaTeX, BibTeX, pdfLaTeX, pdfLaTeX
 % CS 493 CCP report, 8-page version. Built on the team's corrected draft (CS493_LWRSA_Corrected).
 \documentclass[conference,12pt,letterpaper]{IEEEtran}
-\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,setspace,cite,microtype,listings}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,setspace,cite,microtype,listings,url}
 \usepackage[table]{xcolor}
 \definecolor{ink}{HTML}{173F5F}
 \definecolor{shade}{HTML}{EAF1F6}
@@ -31,7 +31,7 @@ CS 493 Scientific Communication, Fall 2026 \quad Instructor: Dr. M. Omer Bin Sae
 \raggedbottom
 \bodyspacing
 \begin{abstract}
-Layer-Wise Reasoning-Sensitivity Allocation (LWRSA) measures how much 3-bit GPTQ in each decoder block of DeepSeek-R1-Distill-Qwen-1.5B distorts the model's own FP16 reasoning traces and promotes four blocks to four bits. At three seeds it cut development divergence 18.2--18.9\% below uniform 3-bit GPTQ and below random and first/last promotion, but 64-weight groups at the same memory cap were about 6\% lower still. Its mean gain over uniform 3-bit GPTQ on 400 math problems, 3.5 macro points (95\% interval $-6.2$ to $13.2$), was inconclusive; at seed 42 group-64 led by 12.5 points, and by 0.2 in an unexplained repeat. Among shared-cap GPTQ models, the share of answers cut off by the token limit tracked accuracy ($\rho=-0.94$) far more than divergence ($\rho=-0.31$), partly by construction. We recommend group-64 at this cap and checking completion alongside divergence.
+Layer-Wise Reasoning-Sensitivity Allocation (LWRSA) measures how much 3-bit GPTQ in each decoder block of DeepSeek-R1-Distill-Qwen-1.5B distorts the model's own FP16 reasoning traces and promotes the four most sensitive blocks to four bits under a fixed memory cap. At three seeds, LWRSA lowered development divergence by about 18\% versus uniform 3-bit GPTQ and beat random and first/last promotion, but 64-weight groups at the same cap lowered it further. On 400 math problems its accuracy gain over uniform 3-bit GPTQ was inconclusive, and group-64 led it at seed 42 by 12.5 points and, in an unexplained repeat, by 0.2. Accuracy followed the share of answers cut off by the token limit far more closely than divergence. Under the tested seed and budget we prefer group-64 and recommend checking completion alongside divergence.
 \end{abstract}
 \begin{IEEEkeywords}
 Post-training quantization, mixed precision, reasoning models, GPTQ, sensitivity analysis.
@@ -48,7 +48,9 @@ Small reasoning models~\cite{r1} spend thousands of tokens per problem (our mean
 \toprule
 \head{Approach} & \head{Model scale} & \head{Decision or calibration signal} & \head{Evaluation objective} & \head{Implication}\\\midrule
 GPTQ~\cite{gptq}, AWQ~\cite{awq} & Up to 175B (GPTQ) & Second-order rounding; activation-aware scaling & Accuracy at 3--4 bits & One width; finer groups buy scales.\\
+HAWQ-V3~\cite{hawq} & ResNet18/50, InceptionV3 & Hessian-aware perturbation; integer linear program & Image accuracy, latency & Exact solver like ours; no reasoning signal.\\
 TASA~\cite{tasa} & LLaMA-3-8B, Qwen2.5-7B & Calibration-mix search; perplexity, reasoning sensitivity & Task accuracy at 3.5 bits & Calibration and bits vary together.\\
+TAQ~\cite{taq} & Phi-4, Llama-3.1, Qwen2.5, Qwen3 & Task-prompt activations; KL under injected noise & Task accuracy at a bit budget & Prompts, not own traces; noise, not GPTQ.\\
 LLMGD~\cite{geo} & 24 models, 1.3B--32B; math test on ours & Geodesic distance of hidden-state precision matrices & High-precision layers; math with four FP16 layers & Same model; hidden states, not KL.\\
 Liu et al.~\cite{liu} & R1-Distill 1.5B--70B, QwQ-32B & Uniform weight, KV-cache, activation quantization & Reasoning accuracy, output length & One width; 4 bits near lossless.\\
 Lotfi et al.~\cite{lotfi} & 5 models, 1.5B--32B & Token-level KL; overthinking markers & Accuracy, chain-of-thought length & Longer outputs risk the token limit.\\
@@ -58,12 +60,12 @@ Lotfi et al.~\cite{lotfi} & 5 models, 1.5B--32B & Token-level KL; overthinking m
 \end{table*}
 Quantizing every block to three bits with GPTQ~\cite{gptq} in groups of 128 weights (W3) cuts estimated weight storage from 3.554 to 1.449 GB, but macro accuracy at seed 42 drops from 65.3\% to 41.5\%. We ask how to spend a further 25 MB: promoting a few blocks and halving group size both fit. The $3^{28}\approx2.3\times10^{13}$ width assignments need a cheap signal, and its data matter: calibrating GPTQ on WikiText-2 instead of reasoning traces lowered WikiText-2 perplexity from 64.4 to 49.8 but raised reasoning divergence 2.6-fold (Table~\ref{tab:abl}).
 
-\term{Contributions}(i)~A gradient-free per-block profile on the model's own FP16 traces, allocated exactly under a memory cap, as integer-programming methods do~\cite{hawq}. (ii)~A three-seed development evaluation against random and first/last promotion, complemented at seed 42 by four alternative sensitivity signals and a matched-budget group-64 comparison. (iii)~A completion audit of where the proxy gain did and did not reach test accuracy.
+\term{Contributions}(i)~A gradient-free per-block profile on the model's own FP16 traces, allocated exactly under a memory cap. (ii)~A three-seed development evaluation against random and first/last promotion, complemented at seed 42 by four alternative sensitivity signals and a matched-budget group-64 comparison. (iii)~A completion audit of where the proxy gain did and did not reach test accuracy.
 
 \section{Literature Synthesis}
-GPTQ~\cite{gptq} corrects rounding error with second-order information; AWQ~\cite{awq} protects salient channels by activation-based scaling. HAWQ-V3~\cite{hawq} already sets per-layer widths by integer programming under memory and latency limits. TASA~\cite{tasa} chooses calibration mix and per-layer bits together and finds perplexity- and reasoning-based layer rankings nearly unrelated (Kendall $\tau\approx0$). TAQ~\cite{taq} keeps task-relevant layers at higher precision, scored by hidden representations or output KL on task prompts. LLMGD~\cite{geo} ranks layers by geodesic distance between hidden-state precision matrices and tests our model on math with four FP16 layers over uniform INT4. On reasoning models, Liu et al.~\cite{liu} found 4-bit weights nearly lossless and outputs no longer, whereas Lotfi et al.~\cite{lotfi} report longer outputs, more markers such as ``wait'', and up to 52\% of failures that reach the right answer without giving it.
+GPTQ~\cite{gptq} and AWQ~\cite{awq} give all layers one width, using second-order rounding correction and activation-aware scaling (Table~\ref{tab:lit}). Mixed-precision methods differ mainly in sensitivity signal: a Hessian-aware weight perturbation, allocated by integer programming under memory and latency limits (HAWQ-V3~\cite{hawq}, image CNNs); perplexity versus reasoning sensitivity, whose layer rankings TASA~\cite{tasa} finds nearly unrelated (Kendall $\tau\approx0$); activations or KL under injected noise on task prompts (TAQ~\cite{taq}); and hidden-state geometry (LLMGD~\cite{geo}, which tests our model on math with four FP16 layers over uniform INT4). On reasoning models, Liu et al.~\cite{liu} found 4-bit weights nearly lossless and outputs no longer, whereas Lotfi et al.~\cite{lotfi} report longer outputs, more ``wait'' markers, and up to 52\% of failures reaching the right answer without giving it.
 
-\term{Gap}The nearest prior result is LLMGD's math test of our model with four high-precision layers; TAQ also ranks layers by output KL. We found no study that compares such promotions with finer groups at one matched memory cap on a reasoning model, with random and first/last controls across seeds, and checks whether the proxy gain survives free generation under a token limit (Table~\ref{tab:lit}).
+\term{Novelty}Exact allocation under a memory cap is not new; HAWQ-V3 does it. LWRSA differs from HAWQ-V3 and TAQ in signal and test. It measures the output KL of the actual GPTQ-quantized block on the model's own FP16 reasoning traces (up to 768 tokens), not a Hessian-aware perturbation or KL under injected noise on task prompts. We found no study that compares such promotions with finer groups at one matched cap on a reasoning model, with random and first/last controls across seeds, and checks whether the proxy gain survives free generation under a token limit; the nearest, LLMGD's math test of our model, uses hidden-state geometry.
 
 \section{Problem Formulation}
 \term{Storage}Each of $L=28$ decoder blocks contains $n=46{,}792{,}704$ linear weights; $N_o\approx0.467$ billion parameters (embeddings, head, norms, biases) stay in FP16. Block $\ell$ has width $b_\ell$, and each group of $g$ weights adds a 16-bit scale and a $b$-bit zero point. With $c(b,g)=b+(16+b)/g$, storage in bytes is
@@ -83,7 +85,7 @@ Let $d_\ell(b)$ denote $D$ with only block $\ell$ quantized to $b$ bits. For wid
 \end{equation}
 \term{Feasible allocations}At $\budget=c(3,64)=3.296875$ bits per quantized weight, uniform 3-bit groups of 128 leave $28[\budget-c(3,128)]=4.15625$ summed units; a 4-bit promotion costs $1.0078125$ and an 8-bit one $5.0390625$, beyond the allowance. Although the unrestricted search space contains $3^{28}$ assignments, this cap reduces it to $\sum_{k=0}^{4}\binom{28}{k}=24{,}158$ feasible ones ($\binom{28}{4}=20{,}475$ with exactly four promotions). Because every promotion costs the same, the four largest positive reductions $d_\ell(3)-d_\ell(4)$ solve~(\ref{eq:dp}) exactly when four positive gains exist. At $c(3,32)=3.59375$, eight bits fit and costs differ, so dynamic programming is the general exact solver. $\budget$ equals the cost of uniform 3-bit GPTQ with groups of 64 (``group-64''), so LWRSA (1.473 GB) and group-64 (1.474 GB) share one cap.
 
-\term{Research questions}\textit{RQ1:} Is reasoning sensitivity concentrated and unlike that on generic text? \textit{RQ2:} At the shared cap, does LWRSA lower development KL more than other allocations? \textit{RQ3:} Does it raise test accuracy? \textit{RQ4 (Assignment~1 proposal):} Does P1, 4-bit GPTQ with its four most damaged blocks at 8 bits, beat 4-bit AWQ? A claim holds only if its 95\% paired bootstrap interval lies above zero.
+\term{Research questions}\textit{RQ1:} Is reasoning sensitivity concentrated and unlike that on generic text? \textit{RQ2:} At the shared cap, does LWRSA lower development KL more than other allocations? \textit{RQ3:} Does it raise test accuracy? \textit{RQ4 (Assignment~1 proposal):} Does P1, 4-bit GPTQ with its four most damaged blocks at 8 bits, beat 4-bit AWQ?
 
 \section{Methodology}
 \term{Data separation}We sample 300 GSM8K~\cite{gsm} and 100 MATH-500~\cite{math,light} test items once. Each training split gives 128 calibration and 16 development problems (none overlaps MATH-500), and FP16 traces use these 288 items. Allocations were frozen before testing (Table~\ref{tab:settings}).
@@ -96,29 +98,30 @@ Let $d_\ell(b)$ denote $D$ with only block $\ell$ quantized to $b$ bits. For wid
 \head{Stage} & \head{Protocol}\\ \midrule
 Sampling & Permutation seeds 0/1 (tests), 2/3 (training); seeds 42, 17, 73 each calibrate on 128 chunks of 512 tokens.\\
 Prompt & \textit{Please reason step by step, and put your final answer within \texttt{\textbackslash boxed\{\}}.} after a newline; template opens \texttt{<think>}.\\
-Generation & Greedy vLLM~\cite{vllm}; up to 2,048 (GSM8K, FP16 traces) or 4,096 (MATH-500) new tokens; last box after \texttt{</think>}, else the last.\\
-Grading & GSM8K: number after \#\#\#\#, relative tolerance $10^{-4}$; MATH-500: normalized LaTeX match, then Math-Verify; no box scores 0.\\
-Runtime & 15 GB Kaggle T4; Python 3.13, PyTorch 2.11, Transformers 5.20, vLLM 0.35; run 2 took 7.47 h; 2,048-token perplexity windows.\\
+Generation & Greedy vLLM~\cite{vllm}; up to 2,048 (GSM8K, traces) or 4,096 (MATH-500) tokens; last box after \texttt{</think>}, else last.\\
+Grading & GSM8K: number after \#\#\#\#, relative tolerance $10^{-4}$; MATH-500: normalized match, then Math-Verify; no box: 0.\\
+Runtime & Kaggle T4; Python 3.13, PyTorch 2.11, Transformers 5.20, vLLM 0.35; run 2: 7.47 h; 2,048-token perplexity windows.\\
+Runs & 1, 2: full Kaggle runs; run 2's per-question archive gives Table~\ref{tab:all} and all paired tests; run 1 matched 10 of 13 configurations (seed-42 LWRSA included), the rest within 0.8 points, so greedy vLLM was not bit-exact. 3: nine seed-42 configurations, archived as per-benchmark correct counts. No weight hashes.\\
+Code & \url{https://github.com/Zain-ul-abdeen-773/LWRSA-Research}: notebook, scripts, run outputs and paper source.\\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
 \term{Quantizers}We simulate weight-only quantization on asymmetric min--max grids and evaluate dequantized weights, with round-to-nearest (RTN) as the baseline. GPTQ uses activation ordering, 1\% damping and 128-column batches. Our AWQ searches scaling and clipping ratios but skips value-to-output scaling and was not checked against the reference code; its WikiText-2 perplexity (48.8 at 4 bits, 79.2 at 3) exceeded GPTQ's (45.0, 70.7).
 
-\term{Pipeline}Per seed we (1)~build uniform 3- and 4-bit GPTQ and 8-bit RTN models; (2)~copy each block at each width into the FP16 model and record $d_\ell(b)$; (3)~solve~(\ref{eq:dp}) exactly over integer costs $256\,c(b,128)$ (Appendix~A); (4)~requantize sequentially with GPTQ; (5)~measure development KL and answer test items. \emph{Stitched} models copy each block from the uniform model of its width (Table~\ref{tab:abl}); sequential models give Table~\ref{tab:all} (seed-42 LWRSA KL 4.42 vs.\ 4.35).
+\term{Pipeline}Per seed we (1)~build uniform 3- and 4-bit GPTQ and 8-bit RTN models; (2)~copy each block at each width into the FP16 model, recording $d_\ell(b)$; (3)~solve~(\ref{eq:dp}) exactly over integer costs $256\,c(b,128)$ (Appendix~A); (4)~requantize sequentially with GPTQ; (5)~measure KL and answer test items. \emph{Stitched} models copy each block from the uniform model of its width (Table~\ref{tab:abl}); sequential models give Table~\ref{tab:all} (seed-42 LWRSA: 4.42 vs.\ 4.35).
 
 \term{Selection}We profile the first 12 traces per task (up to 768 tokens) by isolated damage or single-block promotion gain (the KL drop from promoting one block of a 3-bit model), with 4-bit or 4- and 8-bit promotions, plus two six-trace GSM8K variants. On 32 development traces (up to 1,024 tokens), the six-trace isolated profile gave the lowest KL, tied with 24 traces ($-0.2\%$, 95\% interval $[-1.9,1.5]\%$).
 
 \term{Controls}For seed $s$ we test five random sets (draw $d$ uses seed $1000s+d$), blocks $\{0,1,26,27\}$, the top four by GPTQ reconstruction error, activation variance or outlier ratio, or WikiText-2 KL, and finer groups; draw zero is also requantized sequentially.
 
-\term{Statistics}Macro accuracy averages the two task percentages. Run 2 uses 10,000 paired bootstrap samples within tasks and exact GSM8K McNemar tests; three-seed differences use $t$-intervals. Wilson intervals are about $\pm5.6$ points on GSM8K and $\pm10$ on MATH-500. All values come from the archive. For run 3 we report the widest exact paired bootstrap interval over all correctness overlaps consistent with the counts (joint successes from $\max(0,a+b-N)$ to $\min(a,b)$ for $a,b$ correct of $N$).
+\term{Statistics}Macro accuracy averages the two task percentages. Run 2 uses 10,000 paired bootstrap samples (KL: over development traces; accuracy: over questions within tasks) and exact GSM8K McNemar tests. \emph{Decision rule:} a seed-42 comparison (RQ2, RQ4) holds only if its 95\% paired bootstrap interval excludes zero in the claimed direction; a claim across seeds (RQ3) needs the three-seed $t$-interval (two degrees of freedom) to exclude zero, as accuracy varied more between seeds than within one test set. RQ1 is descriptive. Wilson intervals are about $\pm5.6$ points on GSM8K and $\pm10$ on MATH-500. All values come from the archive. For run 3 we report the widest exact paired bootstrap interval over all overlaps consistent with the counts.
 
-\term{Runs}Runs 1 and 2 are two complete executions of the notebook on Kaggle; run 2's per-question archive supplies Table~\ref{tab:all} and every paired test. Run 1 matched run 2 exactly on 10 of 13 configurations, including seed-42 LWRSA, and within 0.8 macro points on the other three, so greedy vLLM decoding was not bit-exact. Run 3 re-evaluated nine seed-42 configurations; the archive holds its per-benchmark correct counts. No run stored weight hashes.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.82\linewidth]{sensitivity.pdf}
-\caption{Seed-42 block profiles, each divided by its maximum. Orange: isolated 3-bit damage, 24 reasoning traces (top four: 15, 16, 19, 27). Dashed: the six-trace gain LWRSA ranked; rings mark its promotions. Blue: WikiText-2.}
+\caption{Seed-42 block profiles, each scaled to its maximum. Orange: isolated 3-bit damage on 24 reasoning traces; dashed: the six-trace gain LWRSA ranked, rings at its promotions; blue: WikiText-2.}
 \label{fig:sense}
 \end{figure}
 \begin{table}[t]
@@ -145,30 +148,14 @@ Uniform 3-bit GPTQ &\textbf{4.15} ($g{=}64$)&2.95 ($g{=}32$)\\
 \section{Experimental Evaluation}
 \term{RQ1. Sensitivity}Damage is low in early blocks and peaks at block 27 (Fig.~\ref{fig:sense}). The four most damaging blocks (27, 16, 15, 19) carry 21.8\% of isolated damage versus 14.3\% if uniform (22.0\% and 21.9\% at seeds 17 and 73), a mild concentration, and the WikiText-2 profile is negatively correlated with it (Spearman $\rho=-0.56$). Profiles agree across seeds ($\rho=0.979$--$0.986$); blocks 19 and 27 were promoted at every seed. Over 38 archived stitched configurations, summed isolated KLs rank measured KL with $\rho=0.993$ (mean error 0.7\% at $\budget$), supporting the additive objective. With no threshold set in advance, RQ1 is partly supported.
 
-\term{Trace mix}Re-solving~(\ref{eq:dp}) on the archived seed-42 profile with other trace subsets (Table~\ref{tab:mix}), every subset promotes block 27 and three of blocks 14, 15, 16 and 19; three traces per task select $\{14,16,19,27\}$. Archived stitched models with the same blocks have KL ($\times100$) of 4.418--4.435, a 0.4\% spread against the 5.8\% margin over random.
-\begin{table}[t]
-\tblstart
-\caption{Seed-42 allocation by profiling traces per task. KL ($\times100$): archived stitched model with these blocks (--: none). Macro: run 2 / run 3.}
-\label{tab:mix}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}rrlrr@{}}
-\toprule
-\head{GSM8K}&\head{MATH}&\head{Blocks}&\head{KL}&\head{Macro}\\\midrule
-\textbf{6}&\textbf{0}&\textbf{14, 15, 19, 27}&\textbf{4.424}&\textbf{42.7 / 55.0}\\
-0&6&15, 16, 19, 27&4.418&--\\
-3&3&14, 16, 19, 27&--&--\\
-12&0&14, 16, 19, 27&--&--\\
-0&12&14, 15, 16, 27&4.435&--\\
-12&12&14, 15, 16, 27&4.435&--\\
-\bottomrule
-\end{tabular*}
-\end{table}
+\term{Trace mix}Re-solving~(\ref{eq:dp}) for seed 42 with five other subsets (six MATH; three per task; twelve GSM8K; twelve MATH, alone or with twelve GSM8K), each promotes block 27 and three of blocks 14, 15, 16 and 19. Stitched models with these blocks have KL ($\times100$) 4.418--4.435 (ours 4.424), a 0.4\% spread versus a 5.8\% margin over random.
 
 \term{RQ2. Development KL}At seeds 42, 17 and 73, LWRSA's KL ($\times100$) was 4.424, 4.292 and 4.314, below the best of five random draws (4.584, 4.533, 4.608) and first/last (4.884, 4.783, 4.732), and 18.2--18.9\% below W3 (5.407, 5.275, 5.322). At seed 42, LWRSA changed KL by $-5.8\%$ relative to the random mean and $-9.4\%$ $[-12.0,-7.0]\%$ relative to first/last; intervals included zero only for random draw 2 ($-3.5\%$ $[-7.3,0.9]\%$) and reconstruction error ($-0.8\%$ $[-3.2,1.9]\%$). Group-64 had about 6\% lower KL (Table~\ref{tab:abl}), so RQ2 is partly supported. At the larger cap (proxy only), twelve 4-bit promotions beat group-32 and no block received eight bits.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.78\linewidth]{tradeoff.pdf}
-\caption{Macro accuracy versus storage (run 2 unless marked). Points overlap at 1.47 GB (group-64, run-3 LWRSA) and 1.61 GB (4-bit GPTQ, AWQ).}
+\includegraphics[width=\linewidth]{tradeoff.pdf}
+\caption{Macro accuracy versus storage (run 2 unless marked). Markers at equal storage are offset horizontally so none is hidden.}
 \label{fig:trade}
 \end{figure}
 \term{RQ3. Test accuracy}For 1.7\% more storage than W3, LWRSA gained 8.0 points $[2.5,13.7]$ at seed 17 and 1.3 $[-3.7,6.3]$ at seed 73. Seed 73 had the lowest sequential KL (4.21, Table~\ref{tab:all}) yet trailed seed 17 by 5.5 points.
@@ -200,26 +187,26 @@ AWQ, 3 bits &42&1.449&17.3&9.0&13.2&83.0&61 / 68&2,328&27.8&7.87\\
 \bottomrule
 \end{tabular*}
 \end{table*}
-At seed 42, LWRSA beat W3 by 1.2 points $[-4.5,6.8]$ in run 2 and 13.5 $[2.7,24.3]$ in run 3. The three-seed means were $+3.5$ $[-6.2,13.2]$ and $+7.6$ $[-7.5,22.7]$; both $t$-intervals (two degrees of freedom) include zero, so RQ3 is inconclusive. Seed noise is large: W3 itself moved 13.0 GSM8K points between seeds 42 and 73 (McNemar $p<0.001$) while its KL changed by 1.6\%. In the trade-off (Fig.~\ref{fig:trade}), seed-42 group-64 (55.2) scored at least as high as every LWRSA evaluation (42.7--55.0) at 1.47 GB, and 4-bit GPTQ, 4-bit AWQ and P1 came within 2.5 points of FP16 at 45--48\% of its storage.
+At seed 42, LWRSA beat W3 by 1.2 points $[-4.5,6.8]$ in run 2 and 13.5 $[2.7,24.3]$ in run 3. The three-seed means were $+3.5$ $[-6.2,13.2]$ and $+7.6$ $[-7.5,22.7]$; both $t$-intervals include zero, so RQ3 is inconclusive. Seed noise is large: W3 itself moved 13.0 GSM8K points between seeds 42 and 73 (McNemar $p<0.001$) while its KL changed by 1.6\%. In Fig.~\ref{fig:trade}, seed-42 group-64 (55.2) matched or beat every LWRSA evaluation (42.7--55.0) at 1.47 GB, and 4-bit GPTQ, 4-bit AWQ and P1 came within 2.5 points of FP16 at 45--48\% of its storage.
 
 At the shared cap, run 2 trailed group-64 by 12.5 $[-17.8,-7.2]$ (GSM8K McNemar $p<0.001$), random by 8.5 $[-14.3,-2.3]$ and first/last by 10.0 $[-16.2,-3.7]$. Run 3 trailed group-64 by 0.2 $[-11.0,10.7]$ and led random by 3.8 $[-7.2,14.8]$ and first/last by 2.3 $[-8.7,13.2]$, so the ranking is unresolved. Group-64 ran only at seed 42; LWRSA would lead across seeds if group-64 scored below $44.8\%$ (run 2) or $51.0\%$ (run 3) at seeds 17 and 73.
 
-\term{RQ4. Four bits}P1 promotes the GPTQ blocks with the largest isolated 4-bit damage (15, 16, 19, 27) to eight bits. Against 4-bit AWQ it gained 5.7 GSM8K points ($p=0.046$) and lost 4.0 on MATH-500; the planned macro contrast was $+0.8$ $[-4.2,5.8]$ for 5.9\% more storage, so RQ4 is not supported against our AWQ. Promotion raised our 3-bit AWQ by 22.0 points $[16.7,27.5]$, but that AWQ trailed 3-bit GPTQ by 28.3 points, and without a random AWQ control or reference check we cannot isolate selection.
+\term{RQ4. Four bits}P1 promotes the GPTQ blocks with the largest isolated 4-bit damage (15, 16, 19, 27) to eight bits. Against 4-bit AWQ it gained 5.7 GSM8K points ($p=0.046$) and lost 4.0 on MATH-500; the planned macro contrast was $+0.8$ $[-4.2,5.8]$ for 5.9\% more storage, so RQ4 is not supported against our AWQ. Promotion raised our 3-bit AWQ, itself 28.3 points below 3-bit GPTQ, by 22.0 $[16.7,27.5]$; without a random AWQ control we cannot credit selection.
 
-\term{Completion}Every missing answer (3,097 of 6,800 run-2 generations) hit the cap. Answered items were 89.7--96.0\% correct, while 27.8--83.0\% of answers were missing (Table~\ref{tab:all}), so the answered share explains most of the spread. Four-bit models wrote as long as FP16 (1,645--1,726 versus 1,682 tokens), as Liu et al.~\cite{liu} found, but three-bit models wrote longer (2,048 tokens for GPTQ, 2,328 for AWQ) and said ``wait'' more (12.9 and 27.8 versus 6.8 per answer), as Lotfi et al.~\cite{lotfi} report. With macro accuracy, KL, perplexity and missing answers gave Spearman $\rho=-0.95$, $-0.90$ and $-0.99$ across all 17 models, but $-0.31$, $-0.43$ and $-0.94$ ($-0.81$ with run 3) among six shared-cap GPTQ models. These links are descriptive and partly built in, as missing answers score zero. Teacher-forced KL scores each token on the FP16 prefix, so it cannot see a model extend its solution to the cap.
+\term{Completion}Every missing answer (3,097 of 6,800 run-2 answers) hit the cap. Answered items were 89.7--96.0\% correct, while 27.8--83.0\% of answers were missing (Table~\ref{tab:all}), so answered share explains most of the spread. Four-bit models wrote as long as FP16 (1,645--1,726 vs.\ 1,682 tokens), as Liu et al.~\cite{liu} found, but three-bit models wrote longer (2,048 for GPTQ, 2,328 for AWQ) and said ``wait'' more (12.9 and 27.8 vs.\ 6.8 per answer), as Lotfi et al.~\cite{lotfi} report. With macro accuracy, KL, perplexity and missing answers gave Spearman $\rho=-0.95$, $-0.90$ and $-0.99$ across all 17 models, but $-0.31$, $-0.43$ and $-0.94$ ($-0.81$ with run 3) among six shared-cap GPTQ models. These links are descriptive and partly built in, as missing answers score zero. Teacher-forced KL scores each token on the FP16 prefix, so it cannot see a solution run past the cap.
 
-\term{The repeat}Eight of nine configurations matched run 2 in run 3. Only LWRSA changed, by $+12.3$ points $[1.5,23.2]$ over feasible pairings, far beyond the run-1 to run-2 drift ($\le0.8$ points); the same check on run 2 gives $[-23.5,-1.5]$ against group-64, a result the repeat did not reproduce. Run 3 had 244 boxed answers versus 185, yet answered-item correctness barely moved (94.1\% to 94.3\%). Despite identical development KL, the observed difference in completion remains unexplained. Further investigation requires controlled comparisons of generation trajectories, token lengths and stopping conditions.
+\term{The repeat}Eight of nine configurations matched run 2 in run 3. Only LWRSA changed, by $+12.3$ points $[1.5,23.2]$ over feasible pairings, far beyond the run-1 to run-2 drift ($\le0.8$ points); the same check on run 2 gives $[-23.5,-1.5]$ against group-64, a result the repeat did not reproduce. Run 3 had 244 boxed answers versus 185, yet answered-item correctness barely moved (94.1\% to 94.3\%), so the change lies in completion, not grading. Three untested hypotheses follow. (H1)~Decoding drift: greedy vLLM was not bit-exact across runs, and with over half its answers cut off, LWRSA may sit where small numerical changes decide whether a solution ends in time; yet the eight other configurations reproduced. (H2)~Different weights: GPU requantization need not be bit-exact, and with no weight hashes, equal development KL cannot prove run 3's model identical. (H3)~Changed software, hardware or settings, invisible in the stored counts. Despite identical development KL, the observed difference in completion remains unexplained. Further investigation requires controlled comparisons of generation trajectories, token lengths and stopping conditions.
 
 \section{Limitations}
-(1)~One 1.5B model, two math benchmarks. (2)~Group-64, the other shared-cap controls and P1 use seed 42 only; our AWQ lacks a random control and reference check. (3)~The run-3 change is unexplained; runs were not bit-exact or hashed, and run-3 intervals are count-based bounds. (4)~MATH-500 has 100 items; three-seed intervals have two degrees of freedom. (5)~Profiles see the first 768 tokens of each trace; failures occur at the 2,048/4,096-token limits. (6)~Greedy decoding at fixed limits: our FP16 MATH-500 score (61.0\%) trails the 83.9\% of~\cite{r1} (sampling, 32,768 tokens); only within-study comparisons hold. (7)~Simulated quantization: no measured speedup or memory. (8)~The trace-mix check, overlap bounds and tie thresholds are post hoc.
+(1)~One 1.5B model, two math benchmarks; MATH-500 has 100 items. (2)~Group-64, other shared-cap controls and P1 use seed 42 only; three-seed intervals have two degrees of freedom; our AWQ lacks a random control and reference check. (3)~Run 3's change is unexplained; its intervals are count-based bounds. (4)~Profiles see 768 tokens per trace; failures occur at 2,048/4,096 tokens. (5)~Greedy decoding at fixed limits: our FP16 MATH-500 score (61.0\%) trails the 83.9\% of~\cite{r1} (sampling, 32,768 tokens); only within-study comparisons hold. (6)~Simulated quantization: speed and memory unmeasured. (7)~Trace-mix check, overlap bounds and tie thresholds are post hoc.
 
 \section{Conclusion}
-RQ1 and RQ2 are partly supported, RQ3 is inconclusive and RQ4 is not supported. At our main cap we favor group-64 GPTQ: it needed no profiling, had lower KL and led LWRSA in both seed-42 evaluations. Next, we would run group-64 at seeds 17 and 73, search bits and group size jointly per block, sweep the token limit, evaluate full test sets with deterministic decoding and weight hashes, and measure latency with real kernels.
+RQ1 and RQ2 are partly supported, RQ3 is inconclusive and RQ4 is not supported. Under the tested seed (42) and memory budget ($\budget$), we prefer group-64 GPTQ: it needed no profiling, had lower KL and led LWRSA in both seed-42 evaluations. Other seeds or caps could change this. Next, we would run group-64 at seeds 17 and 73, search bits and group size jointly per block, sweep the token limit, rerun full test sets with deterministic decoding and weight hashes, and time real kernels.
 
 \appendices
 \section{Key Code}
 \begingroup\setstretch{1}
-Exact solver for~(\ref{eq:dp}), condensed from our notebook; \texttt{dmg[b][l]}$=d_\ell(b)$, \texttt{NL}$=L$.
+Exact solver for~(\ref{eq:dp}), condensed from our notebook (full code: Table~\ref{tab:settings}); \texttt{dmg[b][l]}$=d_\ell(b)$, \texttt{NL}$=L$.
 \begin{lstlisting}
 def bpw(b, g=128): return b + (16 + b) / g
 def dp_alloc(dmg, budget, U=256):
@@ -243,7 +230,7 @@ def dp_alloc(dmg, budget, U=256):
 \end{lstlisting}
 \endgroup
 \section{AI Disclosure}
-\textit{Tools.} Claude (Anthropic) via Claude Code~2.1, and ChatGPT (OpenAI), in 2026. \textit{Code.} Claude wrote the experiment notebook from our Assignment~1 plan, helped debug it, and wrote the analysis and figure scripts, including Appendix~A. \textit{Text.} Claude drafted and revised all sections, tables and figures; ChatGPT reviewed drafts against the rubric. \textit{Checks.} The team ran all experiments on Kaggle and Colab and kept the outputs; every value was recomputed by script from them, and each citation was checked against its abstract. Neither tool ran experiments or chose results; the authors approved the text and are responsible for it.\par
+In 2026, Claude (Anthropic, via Claude Code~2.1) wrote the notebook from our Assignment~1 plan, helped debug it, wrote the analysis and figure scripts (including Appendix~A), and drafted and revised all text, tables and figures. ChatGPT (OpenAI) reviewed drafts against the rubric. The team ran all experiments on Kaggle and Colab and kept the outputs; scripts recomputed every value from them, and each citation was checked against its abstract. Neither tool ran experiments or chose results; the authors approved the text and are responsible for it.\par
 \begingroup
 \singlespacing
 \bibliographystyle{IEEEtran}

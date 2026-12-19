@@ -1,8 +1,8 @@
 """Figures for the 8-page paper (paper/). Reads only archived files:
 results/kaggle_run2/sens/*.npy, analysis/stats2.json, and the run-3 per-benchmark counts
 (GSM8K 180/300, MATH-500 50/100). Usage: python3 analysis/figs_v8.py
-Writes paper/sensitivity.pdf and paper/tradeoff.pdf (used by the paper), plus accuracy.pdf
-(the interval figure, not used in the final 8-page version) and PNG previews."""
+Writes paper/sensitivity.pdf (Fig. 1) and paper/tradeoff.pdf (Fig. 2), plus accuracy.pdf
+(an interval figure not used in the final paper) and PNG previews."""
 import json
 import os
 import numpy as np
@@ -126,25 +126,34 @@ groups = {
     "Random, first/last": (GREY, "s", ["Random-W3@B*", "FirstLast-W3@B*"]),
     "AWQ or RTN": (INK, "^", ["AWQ-W3", "RTN-W3", "AWQ-W4", "RTN-W4", "LWRSA-AWQ-W3@B*"]),
 }
-fig, ax = plt.subplots(figsize=(2.73, 1.42))
+# Markers that share a storage value are offset horizontally (DX, in GB) so none hides another;
+# the caption says so. Values plotted are unchanged.
+DX = {"GPTQ-W3 (s17)": -0.008, "GPTQ-W3 (s73)": 0.008,
+      "GPTQ-W3-g64": -0.012, "Random-W3@B*": -0.012, "FirstLast-W3@B*": 0.024,
+      "GPTQ-W4": -0.008, "AWQ-W4": 0.008, "RTN-W4": 0.008}
+RUN3_DX = 0.012
+fig, ax = plt.subplots(figsize=(3.4, 1.5))
 for lab, (col, mk, names) in groups.items():
-    xs = [ROWS[k]["gb"] for k in names]; ys = [ROWS[k]["avg"] for k in names]
+    xs = [ROWS[k]["gb"] + DX.get(k, 0.0) for k in names]; ys = [ROWS[k]["avg"] for k in names]
     if mk == "^":
-        ax.scatter(xs, ys, s=24, marker=mk, facecolors="none", edgecolors=col, linewidths=0.9, label=lab, zorder=4)
+        ax.scatter(xs, ys, s=30, marker=mk, facecolors="none", edgecolors=col, linewidths=1.0, label=lab, zorder=4)
     else:
-        ax.scatter(xs, ys, s=22, marker=mk, color=col, edgecolors="white", linewidths=0.5, label=lab, zorder=3)
-ax.scatter([ROWS[L]["gb"]], [55.0], s=26, marker="D", facecolors="none", edgecolors=ORANGE, linewidths=1.1,
-           label="LWRSA, run 3", zorder=3)
+        ax.scatter(xs, ys, s=28, marker=mk, color=col, edgecolors="white", linewidths=0.5, label=lab, zorder=3)
+ax.scatter([ROWS[L]["gb"] + RUN3_DX], [55.0], s=32, marker="D", facecolors="none", edgecolors=ORANGE,
+           linewidths=1.2, label="LWRSA, run 3", zorder=3)
 fp = ROWS["FP16"]["avg"]
-ax.axhline(fp, color=INK, lw=0.8, ls="--"); ax.text(1.436, fp + 1.2, "FP16, 3.554 GB", fontsize=7.8, color=INK)
-for k, txt, dx, dy in [("GPTQ-W3-g64", "group-64", 0.006, 1.5), ("LWRSA-P1 (W4+8)", "P1", -0.019, -5.0),
-                       ("LWRSA-W3@B*", "LWRSA, run 2", 0.006, -4.2), ("AWQ-W3", "AWQ-W3", 0.006, -1.2)]:
-    ax.text(ROWS[k]["gb"] + dx, ROWS[k]["avg"] + dy, txt, fontsize=7.8, color=INK)
-ax.set_xlabel("Packed weights (GB)", labelpad=1); ax.set_ylabel("Macro accuracy (%)")
-ax.set_xlim(1.43, 1.73); ax.set_ylim(8, 75); ax.set_xticks([1.45, 1.50, 1.55, 1.60, 1.65, 1.70])
+ax.axhline(fp, color=INK, lw=0.8, ls="--"); ax.text(1.436, fp + 1.6, "FP16, 3.554 GB", fontsize=9, color=INK)
+g64 = ROWS["GPTQ-W3-g64"]
+ax.text(g64["gb"] + DX["GPTQ-W3-g64"], g64["avg"] + 3.0, "group-64", fontsize=9, color=INK, ha="center")
+ax.text(ROWS["LWRSA-P1 (W4+8)"]["gb"] - 0.024, ROWS["LWRSA-P1 (W4+8)"]["avg"] - 7.0, "P1", fontsize=9, color=INK)
+ax.text(ROWS["LWRSA-W3@B*"]["gb"] + 0.009, ROWS["LWRSA-W3@B*"]["avg"] - 4.6, "LWRSA, run 2", fontsize=9, color=INK)
+ax.text(ROWS["AWQ-W3"]["gb"] + 0.008, ROWS["AWQ-W3"]["avg"] - 1.6, "AWQ-W3", fontsize=9, color=INK)
+ax.set_xlabel("Packed weights (GB)", labelpad=1, fontsize=9.5); ax.set_ylabel("Macro accuracy (%)", fontsize=9.5)
+ax.set_xlim(1.43, 1.73); ax.set_ylim(8, 76); ax.set_xticks([1.45, 1.50, 1.55, 1.60, 1.65, 1.70])
+ax.tick_params(labelsize=9)
 ax.grid(color="#ececec", lw=0.6); ax.set_axisbelow(True)
 ax.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor="none", handletextpad=0.2,
-          labelspacing=0.2, borderpad=0.3, fontsize=7.6)
+          labelspacing=0.15, borderpad=0.25, fontsize=8.6)
 fig.tight_layout(pad=0.2)
 fig.savefig(OUT + "tradeoff.pdf", bbox_inches="tight", pad_inches=0.02)
 fig.savefig(OUT + "tradeoff.png", dpi=200, bbox_inches="tight", pad_inches=0.02)
